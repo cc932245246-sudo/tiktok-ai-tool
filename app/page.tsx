@@ -6,99 +6,91 @@ export default function Home() {
   const [product, setProduct] = useState("");
   const [result, setResult] = useState("");
   const [loading, setLoading] = useState(false);
+  const [copied, setCopied] = useState(false);
 
-  async function generate() {
+  async function generateCopy() {
     if (!product) return;
 
     setLoading(true);
+    setCopied(false);
+    setResult("");
 
     try {
       const res = await fetch("/api/generate", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          product,
-        }),
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ product }),
       });
 
       const data = await res.json();
-
-      setResult(data.result);
+      setResult(data.text || "生成失败，请检查 API 配置");
     } catch (error) {
-      setResult("生成失败");
+      setResult("生成失败，请检查 API 配置");
     }
 
     setLoading(false);
   }
 
-  function copyText() {
-    navigator.clipboard.writeText(result);
-    alert("复制成功");
+  async function copyText() {
+    if (!result) return;
+
+    await navigator.clipboard.writeText(result);
+    setCopied(true);
+
+    setTimeout(() => {
+      setCopied(false);
+    }, 2000);
   }
 
   return (
-    <main
+    <div
       style={{
         minHeight: "100vh",
-        background: "#0f0f0f",
-        color: "white",
+        background: "#000",
+        color: "#fff",
         display: "flex",
         flexDirection: "column",
         alignItems: "center",
-        padding: "60px 20px",
+        paddingTop: "100px",
+        fontFamily: "sans-serif",
       }}
     >
-      <h1
-        style={{
-          fontSize: "56px",
-          fontWeight: "bold",
-          marginBottom: "10px",
-        }}
-      >
+      <h1 style={{ fontSize: "48px", marginBottom: "10px", fontWeight: "bold" }}>
         TikTok AI文案生成器
       </h1>
 
-      <p
-        style={{
-          color: "#aaa",
-          marginBottom: "40px",
-          fontSize: "18px",
-        }}
-      >
+      <p style={{ color: "#aaa", marginBottom: "40px" }}>
         输入产品，自动生成爆款TikTok文案
-      </p >
+      </p>
 
       <input
         value={product}
         onChange={(e) => setProduct(e.target.value)}
         placeholder="输入产品..."
         style={{
-          width: "100%",
-          maxWidth: "500px",
-          padding: "16px",
+          width: "500px",
+          padding: "18px",
           borderRadius: "12px",
           border: "1px solid #333",
-          background: "#1a1a1a",
-          color: "white",
+          background: "#111",
+          color: "#fff",
           fontSize: "18px",
           outline: "none",
         }}
       />
 
       <button
-        onClick={generate}
+        onClick={generateCopy}
         disabled={loading}
         style={{
-          marginTop: "25px",
-          padding: "15px 35px",
-          borderRadius: "12px",
+          marginTop: "30px",
+          padding: "14px 32px",
+          borderRadius: "10px",
           border: "none",
-          background: loading ? "#666" : "#ff4d4f",
-          color: "white",
+          background: loading ? "#666" : "#ff4040",
+          color: "#fff",
           fontSize: "18px",
-          cursor: "pointer",
+          cursor: loading ? "not-allowed" : "pointer",
           fontWeight: "bold",
         }}
       >
@@ -108,35 +100,36 @@ export default function Home() {
       {result && (
         <div
           style={{
-            marginTop: "40px",
-            width: "100%",
-            maxWidth: "800px",
-            background: "#1a1a1a",
-            padding: "25px",
+            marginTop: "50px",
+            width: "700px",
+            background: "#111",
+            padding: "30px",
             borderRadius: "16px",
-            lineHeight: "2",
+            lineHeight: "1.8",
             whiteSpace: "pre-wrap",
+            border: "1px solid #222",
           }}
         >
-          {result}
-
           <button
             onClick={copyText}
             style={{
-              marginTop: "25px",
-              background: "#22c55e",
-              color: "white",
-              padding: "12px 24px",
+              marginBottom: "20px",
+              padding: "10px 20px",
+              borderRadius: "8px",
               border: "none",
-              borderRadius: "10px",
+              background: copied ? "#16a34a" : "#2563eb",
+              color: "#fff",
+              fontSize: "16px",
               cursor: "pointer",
               fontWeight: "bold",
             }}
           >
-            一键复制
+            {copied ? "已复制 ✅" : "一键复制文案"}
           </button>
+
+          <div>{result}</div>
         </div>
       )}
-    </main>
+    </div>
   );
 }

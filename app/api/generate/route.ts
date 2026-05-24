@@ -1,9 +1,17 @@
+import { NextResponse } from "next/server";
+
 export async function POST(req: Request) {
   try {
-    const body = await req.json();
-    const product = body.product || body.text || "";
+    const { product } = await req.json();
 
-    const res = await fetch("https://api.openai.com/v1/chat/completions", {
+    if (!product) {
+      return NextResponse.json(
+        { error: "请输入产品名称" },
+        { status: 400 }
+      );
+    }
+
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -13,28 +21,28 @@ export async function POST(req: Request) {
         model: "gpt-4o-mini",
         messages: [
           {
+            role: "system",
+            content:
+              "你是一个专业TikTok爆款短视频文案专家。请生成中文内容，包含标题、开头钩子、卖点、视频脚本、行动号召和标签。",
+          },
+          {
             role: "user",
-            content: `请帮我生成3条TikTok爆款营销文案，产品是：${product}`,
+            content: `请为这个产品生成TikTok爆款文案：${product}`,
           },
         ],
       }),
     });
 
-    const data = await res.json();
+    const data = await response.json();
 
-    if (!res.ok) {
-      console.log("OpenAI错误：", data);
-      return Response.json(
-        { error: data.error?.message || "OpenAI API 调用失败" },
-        { status: 500 }
-      );
-    }
+    const text =
+      data.choices?.[0]?.message?.content || "生成失败，请检查 API Key。";
 
-    const text = data.choices?.[0]?.message?.content || "没有生成内容";
-
-    return Response.json({ result: text });
+    return NextResponse.json({ text });
   } catch (error) {
-    console.log("服务器错误：", error);
-    return Response.json({ error: "服务器错误" }, { status: 500 });
+    return NextResponse.json(
+      { error: "服务器错误，请检查配置" },
+      { status: 500 }
+    );
   }
 }
